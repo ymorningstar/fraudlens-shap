@@ -31,7 +31,7 @@ def _pipeline(data_path: str) -> tuple[pd.DataFrame, pd.DataFrame, TemporalSplit
 
 
 def _labels(meta: pd.DataFrame) -> np.ndarray:
-    return meta["is_fraud"].to_numpy(dtype=int)
+    return np.asarray(meta["is_fraud"].to_numpy(), dtype=np.int64)
 
 
 def _metric_lines(evaluation: Evaluation) -> list[str]:

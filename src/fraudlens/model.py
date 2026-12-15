@@ -85,6 +85,7 @@ def train_model(
         raise ValueError("training features contain non-finite values")
     weight = _scale_pos_weight(np.asarray(y_train, dtype=int))
 
+    booster: Any
     if backend == "lightgbm":
         model = lgb.LGBMClassifier(
             **LIGHTGBM_PARAMS,
@@ -189,6 +190,7 @@ def load_model(path: Path | str) -> ModelBundle:
     features = tuple(str(value) for value in metadata.get("features", []))
     if not features:
         raise ValueError("model metadata has no feature list")
+    booster: Any
     if backend == "lightgbm":
         booster = lgb.Booster(model_file=str(target))
     else:

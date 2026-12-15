@@ -43,7 +43,7 @@ def _category_probabilities(compromised: bool) -> np.ndarray:
     if compromised:
         tilted = base * (1.0 + np.asarray([MERCHANT_RISK[name] for name in MERCHANT_RISK]))
         base = tilted / tilted.sum()
-    return base / base.sum()
+    return np.asarray(base / base.sum(), dtype=float)
 
 
 def _three_way(
