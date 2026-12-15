@@ -79,6 +79,21 @@ def test_bad_columns_are_rejected(small: pd.DataFrame) -> None:
     with pytest.raises(ValueError, match="0 or 1"):
         validate_raw(label)
 
+    category = small.copy()
+    category.loc[category.index[0], "merchant_category"] = "unlisted"
+    with pytest.raises(ValueError, match="unknown values"):
+        validate_raw(category)
+
+    negative_count = small.copy()
+    negative_count.loc[negative_count.index[0], "failed_logins_24h"] = -2
+    with pytest.raises(ValueError, match="non-negative"):
+        validate_raw(negative_count)
+
+    flag = small.copy()
+    flag.loc[flag.index[0], "promo_used"] = 3
+    with pytest.raises(ValueError, match="0 or 1"):
+        validate_raw(flag)
+
 
 def test_configuration_guards() -> None:
     with pytest.raises(ValueError):

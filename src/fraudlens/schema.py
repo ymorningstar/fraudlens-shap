@@ -117,3 +117,27 @@ def validate_raw(frame: pd.DataFrame) -> None:
     labels = pd.to_numeric(frame["is_fraud"], errors="coerce")
     if labels.isna().any() or not labels.isin([0, 1]).all():
         raise ValueError("is_fraud must be 0 or 1")
+    categories = {
+        "merchant_category": set(MERCHANT_RISK),
+        "merchant_country": set(COUNTRIES),
+        "ip_country": set(COUNTRIES),
+        "account_country": set(COUNTRIES),
+        "billing_country": set(COUNTRIES),
+        "shipping_country": set(COUNTRIES),
+        "avs_result": set(AVS_RISK),
+        "cvv_result": set(CVV_RISK),
+        "channel": set(CHANNEL_CODE),
+    }
+    for column, allowed in categories.items():
+        unknown = sorted(set(frame[column].astype(str)) - allowed)
+        if unknown:
+            raise ValueError(f"{column} has unknown values: {', '.join(unknown[:5])}")
+    counts = ("failed_logins_24h", "prior_chargebacks")
+    for column in counts:
+        values = pd.to_numeric(frame[column], errors="coerce")
+        if values.isna().any() or (values < 0).any():
+            raise ValueError(f"{column} must be a non-negative integer")
+    for column in ("promo_used", "is_3ds"):
+        values = pd.to_numeric(frame[column], errors="coerce")
+        if values.isna().any() or not values.isin([0, 1]).all():
+            raise ValueError(f"{column} must be 0 or 1")
