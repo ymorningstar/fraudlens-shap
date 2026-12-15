@@ -99,7 +99,7 @@ def evaluate(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> Evalua
     scores = np.asarray(scores, dtype=float)
     predicted = (scores >= threshold).astype(int)
     precision, recall, f1, _ = precision_recall_fscore_support(
-        y_true, predicted, average="binary", zero_division=0
+        y_true, predicted, average="binary", labels=[0, 1], zero_division=0
     )
     matrix = confusion_matrix(y_true, predicted, labels=[0, 1]).ravel()
     both_classes = bool(np.unique(y_true).size == 2)
@@ -108,7 +108,7 @@ def evaluate(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> Evalua
         average_precision=float(average_precision_score(y_true, scores)),
         roc_auc=float(roc_auc_score(y_true, scores)) if both_classes else float("nan"),
         brier=float(brier_score_loss(y_true, scores)),
-        log_loss=float(log_loss(y_true, np.clip(scores, 1e-9, 1 - 1e-9))),
+        log_loss=float(log_loss(y_true, np.clip(scores, 1e-9, 1 - 1e-9), labels=[0, 1])),
         precision=float(precision),
         recall=float(recall),
         f1=float(f1),

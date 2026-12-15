@@ -93,7 +93,7 @@ def generate_transactions(config: SimulationConfig = SimulationConfig()) -> pd.D
         if active.size == 0:
             continue
         calendar = start + pd.to_timedelta(active, unit="D")
-        weekend = np.where(calendar.weekday >= 5, 1.15, 1.0)
+        weekend = np.where(calendar.day_of_week >= 5, 1.15, 1.0)
         post = compromised_account[index] & (active >= int(compromise_day[index]))
         expected = txn_rate[index] * weekend * np.where(post, 1.8, 1.0)
         events = np.minimum(rng.poisson(expected), 4)

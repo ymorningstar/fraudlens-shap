@@ -58,7 +58,7 @@ def build_features(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     promo = ordered["promo_used"].to_numpy(dtype=float)
     stamps = pd.to_datetime(timestamp, unit="us", utc=True)
     hours = stamps.hour.to_numpy()
-    weekdays = stamps.dayofweek.to_numpy()
+    weekdays = stamps.day_of_week.to_numpy()
 
     matrix = np.zeros((len(ordered), len(FEATURES)), dtype=float)
 
