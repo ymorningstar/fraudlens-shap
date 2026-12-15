@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from fraudlens.data import SimulationConfig, generate_transactions, load_transactions, write_dataset
+from fraudlens.features import build_features
 from fraudlens.schema import RAW_COLUMNS, validate_raw
 
 
@@ -93,6 +94,14 @@ def test_bad_columns_are_rejected(small: pd.DataFrame) -> None:
     flag.loc[flag.index[0], "promo_used"] = 3
     with pytest.raises(ValueError, match="0 or 1"):
         validate_raw(flag)
+
+
+def test_shipped_example_is_usable() -> None:
+    frame = load_transactions(Path(__file__).resolve().parents[1] / "examples" / "transactions-sample.csv")
+    validate_raw(frame)
+    features, meta = build_features(frame)
+    assert len(features) == len(frame) == len(meta)
+    assert features.notna().all().all()
 
 
 def test_configuration_guards() -> None:
