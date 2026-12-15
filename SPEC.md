@@ -99,7 +99,8 @@ timestamp boundaries and fraud counts on each side.
 On the test window: PR-AUC (average precision), ROC-AUC, Brier score, log loss, precision,
 recall, F1, alert volume at the operating threshold, and a confusion matrix. Reliability
 is reported as decile calibration bins (mean predicted probability vs observed fraud rate)
-with counts. No metric is computed on training data and presented as generalisation.
+with counts, plus precision and recall inside the highest-scoring 1% and 5% of the queue.
+No metric is computed on training data and presented as generalisation.
 
 ## Explanations
 
@@ -118,7 +119,8 @@ with counts. No metric is computed on training data and presented as generalisat
 fraudlens generate --out data/transactions.csv [--accounts N] [--days N] [--seed N]
 fraudlens train --data data/transactions.csv --model artifacts/model.txt [--backend lightgbm|xgboost]
 fraudlens evaluate --data ... --model ... [--json]
-fraudlens score --data ... --model ... [--limit N] [--band high|medium|low] [--json]
+fraudlens score --data ... --model ... [--limit N] [--band high|medium|low]
+                [--explain] [--reasons N] [--json]
 fraudlens explain --data ... --model ... --txn-id ID [--top 6] [--json]
 fraudlens report --data ... --model ... --out reports/report.html
 fraudlens --version
