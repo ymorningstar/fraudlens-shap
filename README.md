@@ -9,6 +9,10 @@ Card-not-present fraud scoring that shows its work: causal account features, gra
 ![SHAP](https://img.shields.io/badge/explainability-TreeSHAP-success)
 ![Synthetic benchmark](https://img.shields.io/badge/data-synthetic%20benchmark-lightgrey)
 
+![Live Demo](docs/demo.gif)
+
+*Recorded from the real CLI-generated report: fraud model split, mean-absolute SHAP importance, calibration, threshold confusion, and riskiest transactions.*
+
 Most fraud-model repositories report a number and move on. This one ships the whole chain: a deterministic transaction simulator, features that provably never look forward, two tree backends trained on the same causal contract, metrics measured on a strictly later time window, and per-transaction reasons that reconstruct the model score exactly.
 
 ## Why fraud models fail quietly
