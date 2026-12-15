@@ -29,9 +29,15 @@ def _base_value(explainer: Any) -> float:
     return float(value[-1])
 
 
+def _explainer(bundle: ModelBundle) -> Any:
+    if bundle.explainer is None:
+        bundle.explainer = shap.TreeExplainer(bundle.booster)
+    return bundle.explainer
+
+
 def shap_values(bundle: ModelBundle, features: pd.DataFrame) -> tuple[np.ndarray, float]:
     subset = features.loc[:, list(bundle.features)]
-    explainer = shap.TreeExplainer(bundle.booster)
+    explainer = _explainer(bundle)
     with warnings.catch_warnings():
         warnings.filterwarnings(
             "ignore",

@@ -51,6 +51,7 @@ class ModelBundle:
     threshold: float
     features: tuple[str, ...]
     metadata: dict[str, Any]
+    explainer: Any = None
 
 
 def _scale_pos_weight(y: np.ndarray) -> float:
