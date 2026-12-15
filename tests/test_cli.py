@@ -56,6 +56,29 @@ def test_train_and_score_json(workspace: dict[str, Path | str], capsys: pytest.C
     assert payload["transactions"][0]["score"] >= payload["transactions"][1]["score"]
 
 
+def test_score_with_reasons(workspace: dict[str, Path | str], capsys: pytest.CaptureFixture[str]) -> None:
+    capsys.readouterr()
+    assert main(
+        [
+            "score",
+            "--data",
+            str(workspace["data"]),
+            "--model",
+            str(workspace["model"]),
+            "--limit",
+            "2",
+            "--explain",
+            "--reasons",
+            "2",
+            "--json",
+        ]
+    ) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["explained"] is True
+    assert all(len(row["reasons"]) == 2 for row in payload["transactions"])
+    assert all("effect" in reason for row in payload["transactions"] for reason in row["reasons"])
+
+
 def test_evaluate_json(workspace: dict[str, Path | str], capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert main(["evaluate", "--data", str(workspace["data"]), "--model", str(workspace["model"]), "--json"]) == 0

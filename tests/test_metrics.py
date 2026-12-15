@@ -60,3 +60,14 @@ def test_risk_bands_follow_the_threshold() -> None:
     assert risk_band(0.9, 0.6) == "high"
     assert risk_band(0.4, 0.6) == "medium"
     assert risk_band(0.1, 0.6) == "low"
+
+
+def test_top_fraction_metrics() -> None:
+    labels = np.array([0] * 90 + [1] * 10)
+    scores = np.concatenate([np.linspace(0.0, 0.2, 90), np.linspace(0.8, 1.0, 10)])
+    evaluation = evaluate(labels, scores, 0.5)
+    top = evaluation.top_fractions
+    assert top["top_1%"]["rows"] == 1
+    assert top["top_1%"]["precision"] == pytest.approx(1.0)
+    assert top["top_5%"]["recall"] == pytest.approx(0.5)
+    assert top["top_5%"]["precision"] == pytest.approx(1.0)

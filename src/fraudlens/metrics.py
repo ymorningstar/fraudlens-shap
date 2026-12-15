@@ -31,6 +31,7 @@ class Evaluation:
     support: int
     confusion: dict[str, int] = field(default_factory=dict)
     calibration: list[dict[str, float]] = field(default_factory=list)
+    top_fractions: dict[str, dict[str, float]] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -46,6 +47,7 @@ class Evaluation:
             "positives": self.support,
             "confusion": self.confusion,
             "calibration": self.calibration,
+            "top_fractions": self.top_fractions,
         }
 
 
@@ -121,7 +123,27 @@ def evaluate(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> Evalua
             "true_positive": int(matrix[3]),
         },
         calibration=calibration_bins(y_true, scores),
+        top_fractions=top_fraction_metrics(y_true, scores),
     )
+
+
+def top_fraction_metrics(
+    y_true: np.ndarray, scores: np.ndarray, fractions: tuple[float, ...] = (0.01, 0.05)
+) -> dict[str, dict[str, float]]:
+    """Precision and recall inside the highest-scoring fraction of the queue."""
+    order = np.argsort(scores)[::-1]
+    positives = int(np.sum(y_true))
+    result: dict[str, dict[str, float]] = {}
+    for fraction in fractions:
+        size = max(1, round(fraction * len(y_true)))
+        selected = order[:size]
+        caught = int(y_true[selected].sum())
+        result[f"top_{fraction:.0%}"] = {
+            "rows": float(size),
+            "precision": round(caught / size, 6),
+            "recall": round(caught / positives, 6) if positives else 0.0,
+        }
+    return result
 
 
 def risk_band(score: float, threshold: float) -> str:

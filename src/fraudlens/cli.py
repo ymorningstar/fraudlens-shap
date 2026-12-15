@@ -145,6 +145,13 @@ def command_evaluate(args: argparse.Namespace) -> int:
             f"PR-AUC {at_half.average_precision:.4f} | precision {at_half.precision:.4f} | "
             f"recall {at_half.recall:.4f}"
         )
+        one = evaluation.top_fractions["top_1%"]
+        five = evaluation.top_fractions["top_5%"]
+        print(
+            "queue precision at top 1%: "
+            f"{one['precision']:.4f} (recall {one['recall']:.4f}) | "
+            f"top 5%: {five['precision']:.4f} (recall {five['recall']:.4f})"
+        )
     return 0
 
 
@@ -159,8 +166,9 @@ def command_score(args: argparse.Namespace) -> int:
     if args.band:
         frame = frame.loc[frame["band"] == args.band]
     frame = frame.sort_values("score", ascending=False).head(args.limit)
-    records = [
-        {
+    records = []
+    for row in frame.itertuples(index=False):
+        record: dict[str, Any] = {
             "txn_id": str(row.txn_id),
             "account_id": str(row.account_id),
             "timestamp": str(row.timestamp),
@@ -168,14 +176,17 @@ def command_score(args: argparse.Namespace) -> int:
             "score": round(float(row.score), 6),
             "band": str(row.band),
         }
-        for row in frame.itertuples(index=False)
-    ]
+        if args.explain:
+            explanation = explain_local(bundle, features, meta, str(row.txn_id), top=args.reasons)
+            record["reasons"] = explanation.top
+        records.append(record)
     payload = {
         "model": str(args.model),
         "threshold": bundle.threshold,
         "rows_scored": len(meta),
         "alerts": alerts,
         "displayed": len(records),
+        "explained": bool(args.explain),
         "transactions": records,
     }
     if args.json:
@@ -191,6 +202,9 @@ def command_score(args: argparse.Namespace) -> int:
                 f"{row['score']:>8.4f}  {row['band']:<6}  {row['txn_id']:<10}  "
                 f"${row['amount_usd']:>9,.2f}  {row['timestamp']}"
             )
+            if args.explain:
+                for item in row["reasons"]:
+                    print(f"          why: {item['feature']}: {item['effect']}")
     return 0
 
 
@@ -298,6 +312,8 @@ def build_parser() -> argparse.ArgumentParser:
     score.add_argument("--model", required=True)
     score.add_argument("--limit", type=int, default=10)
     score.add_argument("--band", choices=("high", "medium", "low"))
+    score.add_argument("--explain", action="store_true", help="attach SHAP reasons")
+    score.add_argument("--reasons", type=int, default=3)
     score.add_argument("--json", action="store_true")
     score.set_defaults(handler=command_score)
 
