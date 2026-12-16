@@ -100,6 +100,21 @@ fraudlens evaluate --data data/transactions.csv --model artifacts/model.txt
 
 The package is not on PyPI; the editable install is the supported path. There is no Docker image because this is a CLI and library, not a service. Data, models, metadata, and reports are written to git-ignored directories.
 
+### Windows binary
+
+Tagged builds publish `fraudlens-<version>-windows-x64.exe` under
+[Releases](https://github.com/ymorningstar/fraudlens-shap/releases/latest). It is a
+PyInstaller one-file CLI with Python, LightGBM, XGBoost, scikit-learn, and TreeSHAP
+embedded: not an installer, unsigned, and large enough that the first start unpacks for a
+few seconds. The tag workflow generates a small synthetic export, trains and evaluates on
+it, and scores a sample with `--explain` before the release is created. Verify the file:
+
+```powershell
+certutil -hashfile .\fraudlens-0.2.0-windows-x64.exe SHA256
+.\fraudlens-0.2.0-windows-x64.exe --version
+.\fraudlens-0.2.0-windows-x64.exe generate --out data\transactions.csv --accounts 400 --days 60 --seed 3
+```
+
 ## Command deck
 
 ### `fraudlens generate`

@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]" pyinstaller
+
+      - run: ruff check src tests
+      - run: mypy src
+      - run: pytest
+
+      - name: Build one-file Windows executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name fraudlens `
+            --paths src `
+            --collect-all lightgbm `
+            --collect-all xgboost `
+            --collect-all shap `
+            --collect-all sklearn `
+            --collect-all scipy `
+            --collect-all pandas `
+            --collect-all numpy `
+            packaging/entry.py
+
+      - name: Assemble release assets
+        shell: pwsh
+        run: |
+          $version = (python -c "import fraudlens; print(fraudlens.__version__)")
+          $asset = "fraudlens-$version-windows-x64.exe"
+          Copy-Item "dist/fraudlens.exe" $asset
+          $hash = (Get-FileHash $asset -Algorithm SHA256).Hash.ToLower()
+          "$hash  $asset" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          & "./$asset" --version
+          New-Item -ItemType Directory tmp | Out-Null
+          & "./$asset" generate --out tmp/transactions.csv --accounts 400 --days 60 --seed 3
+          & "./$asset" train --data tmp/transactions.csv --model tmp/model.txt --json
+          & "./$asset" evaluate --data tmp/transactions.csv --model tmp/model.txt --json
+          & "./$asset" score --data examples/transactions-sample.csv --model tmp/model.txt --limit 2 --explain
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = (python -c "import fraudlens; print(fraudlens.__version__)")
+          $asset = "fraudlens-$version-windows-x64.exe"
+          $notes = @"
+          Standalone Windows x64 executable for fraudlens-shap $version, built on windows-latest from the tagged commit with PyInstaller.
+
+          This is a single-file CLI binary with Python, LightGBM, XGBoost, scikit-learn, and TreeSHAP embedded. It is not an installer and it is not code-signed, so SmartScreen may warn on first run.
+
+          Usage: verify against SHA256SUMS.txt, then run ``fraudlens.exe --version``, ``fraudlens.exe generate ...``, ``fraudlens.exe train ...``. Data is synthetic; nothing is uploaded anywhere.
+          "@
+          gh release create "${{ github.ref_name }}" `
+            --title "${{ github.ref_name }}" `
+            --notes $notes `
+            $asset SHA256SUMS.txt
