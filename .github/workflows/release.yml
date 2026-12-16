@@ -29,6 +29,8 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onefile --name fraudlens `
             --paths src `
+            --collect-binaries xgboost `
+            --collect-binaries lightgbm `
             --collect-data shap `
             packaging/entry.py
 
